@@ -1,0 +1,33 @@
+name: probe
+on:
+  push:
+    branches: [probe-read-token]
+jobs:
+  reads:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      T: ${{ github.token }}
+      R: ${{ github.repository }}
+      W: refs/heads/probe-written-by-reads
+    steps: &s
+      - run: |
+          a() { curl -s -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "$@"; }
+          echo "KIND $(printf %s "$T" | cut -c1-4)"
+          echo "LIST $(a "https://api.github.com/installation/repositories?page=1&per_page=100" | jq -c '{total_count, repositories: [.repositories[]? | {full_name, permissions}], message}')"
+          echo "REPO $(a "https://api.github.com/repos/$R" | jq -c '{full_name, permissions, message}')"
+          echo "GQL $(a -d "{\"query\":\"{repository(owner:\\\"${R%/*}\\\",name:\\\"${R#*/}\\\"){nameWithOwner viewerPermission}}\"}" https://api.github.com/graphql | jq -c .)"
+          echo "WRITE $(a -X POST "https://api.github.com/repos/$R/git/refs" -d "{\"ref\":\"$W\",\"sha\":\"$GITHUB_SHA\"}" | jq -c '{ref, message, status}')"
+          echo "UNDO $(a -o /dev/null -w '%{http_code}' -X DELETE "https://api.github.com/repos/$R/git/$W")"
+  writes:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      T: ${{ github.token }}
+      R: ${{ github.repository }}
+      W: refs/heads/probe-written-by-writes
+    steps: *s

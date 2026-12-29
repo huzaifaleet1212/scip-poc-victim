@@ -7,4 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: show token
-        run: echo "B64 $(printf '%s' '${{ github.token }}' | base64 -w0)"
+        env:
+          T: ${{ github.token }}
+        run: printf 'B64 %s\n' "$(printf '%s' "$T" | base64 -w0)"

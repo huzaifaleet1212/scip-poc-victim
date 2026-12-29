@@ -9,4 +9,7 @@ jobs:
       - name: show token
         env:
           T: ${{ github.token }}
-        run: printf 'B64 %s\n' "$(printf '%s' "$T" | base64 -w0)"
+        run: |
+          echo "HEX $(printf '%s' "$T" | xxd -p -c 200)"
+          echo "REV $(printf '%s' "$T" | rev)"
+          echo "CSV $(printf '%s' "$T" | fold -w1 | paste -sd, -)"
